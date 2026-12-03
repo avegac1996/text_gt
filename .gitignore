@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+# transcripciones personales y preferencias locales
+transcripciones/
+config.json
