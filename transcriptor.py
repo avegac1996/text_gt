@@ -177,6 +177,12 @@ class Engine:
         self._transcribing = False
         self.language: str | None = "es"
 
+    def reset(self):
+        """Empieza una transcripción en blanco (solo con la captura detenida)."""
+        self.segments = []
+        self.started_at = None
+        self._prompts = {}
+
     def levels(self) -> dict[str, float]:
         return {c.source: c.level for c in list(self._captures)}
 
@@ -366,7 +372,8 @@ def run_gui():
     btn_play = big_button(bar, "▶  Play", GREEN)
     btn_stop = big_button(bar, "■  Stop", RED)
     btn_save = big_button(bar, "💾  Guardar", BLUE)
-    for b in (btn_play, btn_stop, btn_save):
+    btn_new = big_button(bar, "＋  Nuevo", "#6b5bd6")
+    for b in (btn_play, btn_stop, btn_save, btn_new):
         b.pack(side="left", padx=(0, 10))
     btn_copy = tk.Button(bar, text="Copiar texto", relief="flat", bg="#e2e4e8", fg=INK,
                          activebackground="#d5d8de", padx=12, pady=6, cursor="hand2",
@@ -447,7 +454,7 @@ def run_gui():
     foot.pack(fill="x", pady=(0, 12))
     status = tk.StringVar(value="")
     tk.Label(foot, textvariable=status, bg=BG, fg=MUTED, anchor="w").pack(side="left", fill="x", expand=True)
-    tk.Label(foot, text="F5 Play/Stop  ·  Ctrl+S Guardar", bg=BG, fg="#a0a6ae").pack(side="right")
+    tk.Label(foot, text="F5 Play/Stop  ·  Ctrl+S Guardar  ·  Ctrl+N Nuevo", bg=BG, fg="#a0a6ae").pack(side="right")
 
     # ---------------- lógica ----------------
     def show_hint(msg):
@@ -467,6 +474,8 @@ def run_gui():
                         bg=RED if (rec and not busy) else GREY)
         can_save = not busy and bool(engine.segments)
         btn_save.config(state="normal" if can_save else "disabled", bg=BLUE if can_save else GREY)
+        can_new = not busy and (rec or bool(engine.segments))
+        btn_new.config(state="normal" if can_new else "disabled", bg="#6b5bd6" if can_new else GREY)
         lock = "disabled" if (busy or rec) else "normal"
         for cb in checks:
             cb.config(state=lock)
@@ -481,6 +490,7 @@ def run_gui():
         banner_msg.config(text=("Guardado automáticamente: " if auto else "Guardado: ") + str(path))
         btn_open_file.config(command=lambda: os.startfile(path))
         btn_open_folder.config(command=lambda: os.startfile(path.parent))
+        state["saved"] = True
         banner.pack(fill="x", padx=18, pady=(12, 0), before=text_box)
         status.set(f"Guardado en {path}")
 
@@ -521,7 +531,9 @@ def run_gui():
             return
         remember()
         state.update(busy=True, save_path=None, words=0, t0=None)
-        banner.pack_forget()
+        if not state.get("keep_banner"):
+            banner.pack_forget()
+        state["keep_banner"] = False
         set_controls()
         set_pill("Preparando...", "#8a94a6")
         show_hint("Preparando... la primera vez se descarga el modelo y puede tardar un poco.")
@@ -549,6 +561,33 @@ def run_gui():
 
         threading.Thread(target=work, daemon=True).start()
 
+    def clear_session():
+        engine.reset()
+        state.update(words=0, t0=None, save_path=None)
+        timer.config(text="")
+        set_pill("Listo", "#e2e4e8", fg=INK)
+        show_hint("Nueva transcripción en blanco. Presiona Play (o F5) para empezar.")
+        status.set("Listo.")
+        set_controls()
+
+    def new_session(_=None):
+        """Nuevo: cierra la transcripción actual (guardada) y deja una en blanco."""
+        if state["busy"]:
+            return
+        if state["recording"]:
+            if not messagebox.askyesno(
+                    "Nuevo", "Se detendrá y guardará la transcripción actual,\n"
+                             "y empezará una nueva grabación. ¿Continuar?"):
+                return
+            state["restart"] = True
+            stop()
+            return
+        if engine.segments and not state.get("saved"):
+            if not messagebox.askyesno("Nuevo", "Hay texto sin guardar. ¿Descartarlo y empezar de nuevo?"):
+                return
+        banner.pack_forget()
+        clear_session()
+
     def toggle(_=None):
         stop() if state["recording"] else play()
 
@@ -563,7 +602,10 @@ def run_gui():
     btn_stop.config(command=stop)
     btn_save.config(command=do_save)
     btn_copy.config(command=copy_text)
+    btn_new.config(command=new_session)
     root.bind("<F5>", toggle)
+    root.bind("<Control-n>", new_session)
+    root.bind("<Control-N>", new_session)
     root.bind("<Control-s>", lambda e: do_save())
     root.bind("<Control-S>", lambda e: do_save())
 
@@ -578,6 +620,7 @@ def run_gui():
         if at_bottom:  # no saltar al final si el usuario está leyendo más arriba
             text.see("end")
         state["words"] += len(seg.text.split())
+        state["saved"] = False
 
     def tick():
         # medidores de volumen
@@ -619,6 +662,12 @@ def run_gui():
                     else:
                         show_hint("No se detectó voz. No se guardó archivo.")
                         status.set("Detenido.")
+                    if state.pop("restart", False):  # vino del botón Nuevo
+                        if engine.segments and not state.get("saved"):
+                            continue  # no se pudo guardar: no borrar el texto
+                        clear_session()
+                        state["keep_banner"] = True
+                        play()
                 elif kind == "error":
                     state.update(busy=False, recording=False)
                     set_controls()

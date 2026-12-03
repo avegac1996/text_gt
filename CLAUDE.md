@@ -23,7 +23,8 @@ App de escritorio (Windows) que graba el audio de la PC (loopback WASAPI: todo l
 - **Stop siempre guarda** el `.txt` al terminar (después de transcribir lo pendiente).
 - **Guardar** abre el diálogo "Guardar como" (por defecto en `transcripciones/`). La ruta elegida queda para la sesión: Stop y el cierre de la ventana guardan ahí. Play nuevo vuelve a la ruta por defecto. Guardar está deshabilitado (gris) mientras no hay texto.
 - Toda acción de guardar tiene que dar aviso visible: hoy es una franja verde con "Abrir archivo" / "Abrir carpeta". La línea de estado sola no basta (el usuario reportó que "Guardar no funcionaba" por eso).
-- Atajos: F5 Play/Stop, Ctrl+S Guardar. Medidor de volumen por fuente, cronómetro, contador de palabras y fragmentos pendientes.
+- **Nuevo** deja una transcripción en blanco. Si está grabando, pregunta, detiene, guarda y vuelve a grabar en un archivo nuevo. Si está detenido, limpia (la transcripción ya se guardó con Stop; si no se guardó, pregunta antes de descartar). Deshabilitado si no hay nada que limpiar.
+- Atajos: F5 Play/Stop, Ctrl+S Guardar, Ctrl+N Nuevo. Medidor de volumen por fuente, cronómetro, contador de palabras y fragmentos pendientes.
 - Textos de la interfaz en español con tuteo ("presiona", "elige"), no voseo.
 - Al cerrar la ventana grabando, pregunta, detiene y guarda.
 - Formato de cada línea: `[HH:MM:SS] [PC|Mic] texto`.

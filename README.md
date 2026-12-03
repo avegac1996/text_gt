@@ -9,6 +9,7 @@ Aplicación de escritorio para Windows que graba el audio de la PC (todo lo que 
 3. **▶ Play** (o F5) para empezar. Las barras junto a cada fuente muestran que está llegando sonido.
 4. **■ Stop** (o F5) para terminar: se guarda solo un `.txt` en `transcripciones/`.
 5. **💾 Guardar** (o Ctrl+S) para guardar cuando quieras, eligiendo nombre y carpeta.
+6. **＋ Nuevo** (o Ctrl+N) para empezar una transcripción en blanco. Si está grabando, guarda la actual y sigue grabando en un archivo nuevo.
 
 Cada línea del `.txt` queda así: `[10:42:05] [PC] texto transcrito`.
 
